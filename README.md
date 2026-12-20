@@ -34,6 +34,6 @@ A cross-platform Flutter interface designed for monitoring and controlling robot
 
 ## Planned Roadmap
 - [x] Initial UI layout, pages, and core widgets (Simulated)
-- [ ] Refined UI design and improved component ergonomics
+- [x] Refined UI design and improved component ergonomics
 - [ ] Live MQTT integration for real-time robot control
 - [ ] Light and dark mode theme support

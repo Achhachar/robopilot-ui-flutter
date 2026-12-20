@@ -1,186 +1,120 @@
 import 'package:flutter/material.dart';
+
 import '../models/robot.dart';
-import 'battery_indicator.dart';
+import '../state/robot_controller.dart';
+import '../theme.dart';
+import 'common.dart';
 
 class RobotCard extends StatelessWidget {
-  final Robot robot;
-  final bool isSelected;
-  final VoidCallback onPilot;
-  final ValueChanged<bool> onConnectionChanged;
-
   const RobotCard({
     super.key,
     required this.robot,
-    required this.isSelected,
-    required this.onPilot,
-    required this.onConnectionChanged,
+    required this.selected,
+    required this.onSelect,
+    required this.onDrive,
   });
+
+  final Robot robot;
+  final bool selected;
+  final VoidCallback onSelect;
+  final VoidCallback onDrive;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      decoration: BoxDecoration(
-        color: const Color(0xFF141E30),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: isSelected
-              ? const Color(0xFF22C55E)
-              : const Color(0xFF263449),
-          width: isSelected ? 1.8 : 1,
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
+    final status = robot.isConnected ? AppColors.green : AppColors.red;
+    final low = robot.battery <= RobotController.lowBattery;
+
+    return GestureDetector(
+      onTap: onSelect,
+      child: Panel(
+        color: AppColors.card,
+        borderColor: selected ? AppColors.blue : AppColors.border,
+        glow: selected,
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 20),
+                  child: Image.asset(robotImage(robot.id), width: 115, height: 115),
+                ),
+                const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
-                    'Robot ${robot.id} : ${robot.name}',
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        robot.name,
+                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                      ),
+                      Text('ID : ${robot.id}'),
+                      const SizedBox(height: 6),
+                      _line(
+                        Icons.circle,
+                        status,
+                        robot.isConnected ? 'Connecté' : 'Déconnecté',
+                        textColor: robot.isConnected ? AppColors.green : null,
+                      ),
+                      _line(
+                        low ? Icons.battery_alert : Icons.battery_5_bar,
+                        low ? AppColors.red : AppColors.green,
+                        '${robot.battery} %',
+                      ),
+                      _line(Icons.speed, Colors.white, 'Vitesse : ${robot.speed} %'),
+                      _line(
+                        Icons.shield_outlined,
+                        Colors.white,
+                        'Mode prudent : ${robot.safeMode ? 'Oui' : 'Non'}',
+                      ),
+                    ],
                   ),
                 ),
-                if (isSelected)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF16A34A),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: const Text(
-                      'SÉLECTIONNÉ',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
+                if (selected)
+                  const CircleAvatar(
+                    radius: 14,
+                    backgroundColor: AppColors.blue,
+                    child: Icon(Icons.check, size: 18, color: Colors.white),
                   ),
               ],
             ),
-            const SizedBox(height: 14),
-            _InfoRow(label: 'Identifiant', value: robot.id),
-            const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Batterie',
-                  style: TextStyle(color: Color(0xFF94A3B8)),
-                ),
-                BatteryIndicator(battery: robot.battery, compact: true),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Connexion simulée',
-                  style: TextStyle(color: Color(0xFF94A3B8)),
-                ),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: robot.isConnected
-                            ? const Color(0xFF22C55E)
-                            : const Color(0xFFEF4444),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      robot.isConnected ? 'Connecté' : 'Déconnecté',
-                      style: TextStyle(
-                        color: robot.isConnected
-                            ? const Color(0xFF4ADE80)
-                            : const Color(0xFFF87171),
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Switch(
-                      value: robot.isConnected,
-                      onChanged: onConnectionChanged,
-                      activeThumbColor: const Color(0xFF22C55E),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            _InfoRow(
-              label: 'Vitesse de départ',
-              value: '${robot.speed}% (appliquée : ${robot.effectiveSpeed}%)',
-            ),
-            const SizedBox(height: 8),
-            _InfoRow(
-              label: 'Mode prudent',
-              value: robot.safeMode ? 'Activé (max 40%)' : 'Désactivé',
-            ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 10),
             SizedBox(
               width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: onPilot,
-                icon: const Icon(Icons.settings_remote_rounded),
-                label: const Text('Piloter'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: isSelected
-                      ? const Color(0xFF38BDF8)
-                      : const Color(0xFF1E293B),
-                  foregroundColor: isSelected
-                      ? const Color(0xFF0B1220)
-                      : Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 13),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-              ),
+              child: selected
+                  ? FilledButton(
+                      onPressed: onDrive,
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text('Piloter'),
+                          SizedBox(width: 8),
+                          Icon(Icons.arrow_forward, size: 18),
+                        ],
+                      ),
+                    )
+                  : OutlinedButton(
+                      onPressed: onDrive,
+                      style: OutlinedButton.styleFrom(foregroundColor: Colors.white),
+                      child: const Text('Piloter'),
+                    ),
             ),
           ],
         ),
       ),
     );
   }
-}
 
-class _InfoRow extends StatelessWidget {
-  final String label;
-  final String value;
-
-  const _InfoRow({required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(label, style: const TextStyle(color: Color(0xFF94A3B8))),
-        Text(
-          value,
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-      ],
+  Widget _line(IconData icon, Color color, String text, {Color? textColor}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: [
+          Icon(icon, size: 18, color: color),
+          const SizedBox(width: 8),
+          Expanded(child: Text(text, style: TextStyle(color: textColor))),
+        ],
+      ),
     );
   }
 }

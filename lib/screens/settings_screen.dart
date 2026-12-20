@@ -1,292 +1,182 @@
 import 'package:flutter/material.dart';
-import '../models/robot.dart';
+
+import '../state/robot_controller.dart';
+import '../state/settings_storage.dart';
+import '../theme.dart';
+import '../widgets/common.dart';
 
 class SettingsScreen extends StatefulWidget {
-  final Robot robot;
-  final void Function({
-    required String name,
-    required int speed,
-    required bool safeMode,
-    required bool isConnected,
-  }) onSave;
-  final VoidCallback onReset;
+  const SettingsScreen({super.key, required this.controller, required this.onBack});
 
-  const SettingsScreen({
-    super.key,
-    required this.robot,
-    required this.onSave,
-    required this.onReset,
-  });
+  final RobotController controller;
+  final VoidCallback onBack;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-  late TextEditingController _nameController;
+  final _formKey = GlobalKey<FormState>();
+  final _name = TextEditingController();
   late int _speed;
-  late bool _safeMode;
-  late bool _isConnected;
-  String? _statusMessage;
+  late bool _safe;
+
+  RobotController get c => widget.controller;
 
   @override
   void initState() {
     super.initState();
-    _nameController = TextEditingController(text: widget.robot.name);
-    _speed = widget.robot.speed;
-    _safeMode = widget.robot.safeMode;
-    _isConnected = widget.robot.isConnected;
-  }
-
-  @override
-  void didUpdateWidget(covariant SettingsScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.robot != widget.robot) {
-      _nameController.text = widget.robot.name;
-      _speed = widget.robot.speed;
-      _safeMode = widget.robot.safeMode;
-      _isConnected = widget.robot.isConnected;
-    }
+    _fill();
   }
 
   @override
   void dispose() {
-    _nameController.dispose();
+    _name.dispose();
     super.dispose();
   }
 
-  void _submit() {
-    if (_formKey.currentState?.validate() ?? false) {
-      widget.onSave(
-        name: _nameController.text.trim(),
-        speed: _speed,
-        safeMode: _safeMode,
-        isConnected: _isConnected,
-      );
-      setState(() {
-        _statusMessage = 'Réglages enregistrés localement.';
-      });
-    }
+  /// Copie les réglages du robot sélectionné dans le formulaire.
+  void _fill() {
+    _name.text = c.selectedRobot.name;
+    _speed = c.selectedRobot.speed;
+    _safe = c.selectedRobot.safeMode;
+  }
+
+  void _persist(String message) {
+    SettingsStorage.save(c.selectedRobot);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  void _save() {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() {
+      c.saveSettings(name: _name.text, startSpeed: _speed, safe: _safe);
+      _fill();
+    });
+    _persist('Paramètres enregistrés');
   }
 
   void _reset() {
-    widget.onReset();
     setState(() {
-      _statusMessage = 'Réglages réinitialisés aux valeurs par défaut.';
+      c.resetSettings();
+      _fill();
     });
+    _formKey.currentState!.validate();
+    _persist('Réglages réinitialisés');
   }
 
   @override
   Widget build(BuildContext context) {
-    return Form(
-      key: _formKey,
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          const Text(
-            'Paramètres du robot',
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Configuration locale de ${widget.robot.name} (${widget.robot.id})',
-            style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
-          ),
-          const SizedBox(height: 18),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: const Color(0xFF141E30),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFF263449)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Nom du robot',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                TextFormField(
-                  controller: _nameController,
-                  style: const TextStyle(color: Colors.white),
-                  decoration: InputDecoration(
-                    hintText: 'Ex : LIMO Mini',
-                    hintStyle: const TextStyle(color: Color(0xFF64748B)),
-                    filled: true,
-                    fillColor: const Color(0xFF0F172A),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide: const BorderSide(color: Color(0xFF334155)),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide: const BorderSide(color: Color(0xFF334155)),
-                    ),
-                  ),
-                  validator: (value) {
-                    final trimmed = value?.trim() ?? '';
-                    if (trimmed.isEmpty) {
-                      return 'Le nom du robot ne peut pas être vide.';
-                    }
-                    if (trimmed.length < 3) {
-                      return 'Le nom doit contenir au moins 3 caractères.';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 20),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text(
-                      'Vitesse de départ',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w600,
+    return Column(
+      children: [
+        ScreenHeader(title: 'Paramètres', icon: Icons.settings, onBack: widget.onBack),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.all(14),
+            children: [
+              Panel(
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _title(Icons.smart_toy_outlined, 'Nom du robot (${c.selectedRobotId})'),
+                      const SizedBox(height: 8),
+                      TextFormField(
+                        controller: _name,
+                        validator: RobotController.validateName,
+                        decoration: InputDecoration(
+                          suffixIcon: const Icon(Icons.edit),
+                          filled: true,
+                          fillColor: AppColors.card,
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
                       ),
-                    ),
-                    Text(
-                      '$_speed%',
-                      style: const TextStyle(
-                        color: Color(0xFF38BDF8),
-                        fontWeight: FontWeight.bold,
+                      const SizedBox(height: 22),
+                      Row(
+                        children: [
+                          Expanded(child: _title(Icons.speed, 'Vitesse de départ')),
+                          Chip(label: Text('$_speed %')),
+                        ],
                       ),
-                    ),
-                  ],
-                ),
-                Slider(
-                  value: _speed.toDouble(),
-                  min: 0,
-                  max: 100,
-                  divisions: 20,
-                  label: '$_speed%',
-                  activeColor: const Color(0xFF38BDF8),
-                  onChanged: (value) {
-                    setState(() {
-                      _speed = value.round();
-                      _statusMessage = null;
-                    });
-                  },
-                ),
-                const Divider(color: Color(0xFF263449), height: 20),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text(
-                    'Mode prudent',
-                    style: TextStyle(color: Colors.white),
-                  ),
-                  subtitle: const Text(
-                    'Plafonne la vitesse appliquée à 40%',
-                    style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12),
-                  ),
-                  value: _safeMode,
-                  activeThumbColor: const Color(0xFF38BDF8),
-                  onChanged: (value) {
-                    setState(() {
-                      _safeMode = value;
-                      _statusMessage = null;
-                    });
-                  },
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text(
-                    'Connexion simulée',
-                    style: TextStyle(color: Colors.white),
-                  ),
-                  subtitle: Text(
-                    _isConnected ? 'État : Connecté' : 'État : Déconnecté',
-                    style: const TextStyle(
-                      color: Color(0xFF94A3B8),
-                      fontSize: 12,
-                    ),
-                  ),
-                  value: _isConnected,
-                  activeThumbColor: const Color(0xFF22C55E),
-                  onChanged: (value) {
-                    setState(() {
-                      _isConnected = value;
-                      _statusMessage = null;
-                    });
-                  },
-                ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    onPressed: _submit,
-                    icon: const Icon(Icons.save_rounded),
-                    label: const Text('Enregistrer'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF38BDF8),
-                      foregroundColor: const Color(0xFF0B1220),
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+                      Slider(
+                        value: _speed.toDouble(),
+                        max: 100,
+                        onChanged: (v) => setState(
+                          () => _speed = RobotController.limitSpeed(v.round(), _safe),
+                        ),
                       ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: _reset,
-                    icon: const Icon(Icons.restart_alt_rounded),
-                    label: const Text('Réinitialiser les réglages'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFFF87171),
-                      side: const BorderSide(color: Color(0xFFEF4444)),
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+                      const Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [Text('0 %'), Text('100 %')],
                       ),
-                    ),
+                      const SizedBox(height: 12),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        secondary: const Icon(Icons.shield_outlined, color: AppColors.cyan, size: 34),
+                        title: const Text('Mode prudent', style: TextStyle(fontWeight: FontWeight.bold)),
+                        subtitle: const Text('Limite la vitesse à 40 %'),
+                        value: _safe,
+                        onChanged: (v) => setState(() {
+                          _safe = v;
+                          _speed = RobotController.limitSpeed(_speed, v);
+                        }),
+                      ),
+                      const Divider(height: 30),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: FilledButton.icon(
+                              onPressed: _save,
+                              icon: const Icon(Icons.check),
+                              label: const Text('Enregistrer'),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: _reset,
+                              style: OutlinedButton.styleFrom(foregroundColor: Colors.white),
+                              icon: const Icon(Icons.refresh),
+                              label: const FittedBox(child: Text('Réinitialiser')),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 18),
+                      const Panel(
+                        color: AppColors.card,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(Icons.info, color: AppColors.cyan, size: 32),
+                            SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                'Informations\nLes paramètres sont sauvegardés localement sur votre appareil.',
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
-            ),
-          ),
-          if (_statusMessage != null) ...[
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: const Color(0xFF16A34A).withValues(alpha: 0.16),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: const Color(0xFF22C55E).withValues(alpha: 0.6),
                 ),
               ),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.check_circle_outline_rounded,
-                    color: Color(0xFF4ADE80),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      _statusMessage!,
-                      style: const TextStyle(color: Colors.white),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ],
-      ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _title(IconData icon, String text) {
+    return Row(
+      children: [
+        Icon(icon, color: AppColors.cyan, size: 30),
+        const SizedBox(width: 10),
+        Flexible(child: Text(text, style: const TextStyle(fontWeight: FontWeight.bold))),
+      ],
     );
   }
 }
