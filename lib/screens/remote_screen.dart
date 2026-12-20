@@ -7,7 +7,6 @@ import '../widgets/command_icon.dart';
 import '../widgets/common.dart';
 import '../widgets/direction_pad.dart';
 
-/// Écran Télécommande du robot sélectionné.
 class RemoteScreen extends StatefulWidget {
   const RemoteScreen({super.key, required this.controller});
 
@@ -27,7 +26,6 @@ class _RemoteScreenState extends State<RemoteScreen> {
     return Scaffold(
       bottomNavigationBar: BottomBar(
         index: 0,
-        // Ferme la télécommande et renvoie l'onglet choisi.
         onTap: (i) => Navigator.pop(context, i),
       ),
       body: SafeArea(
@@ -37,27 +35,27 @@ class _RemoteScreenState extends State<RemoteScreen> {
             constraints: const BoxConstraints(maxWidth: 1000),
             child: Column(
               children: [
-            ScreenHeader(
-              title: 'Télécommande',
-              onBack: () => Navigator.pop(context),
-              trailing: IconButton(
-                key: const Key('connection'),
-                tooltip: 'Simuler connexion / déconnexion',
-                onPressed: () => setState(c.toggleConnection),
-                icon: Icon(
-                  Icons.circle,
-                  color: robot.isConnected ? AppColors.green : AppColors.red,
+                ScreenHeader(
+                  title: 'Télécommande',
+                  onBack: () => Navigator.pop(context),
+                  trailing: IconButton(
+                    key: const Key('connection'),
+                    tooltip: 'Simuler connexion / déconnexion',
+                    onPressed: () => setState(c.toggleConnection),
+                    icon: Icon(
+                      Icons.circle,
+                      color: robot.isConnected ? AppColors.green : AppColors.red,
+                    ),
+                  ),
                 ),
-              ),
-            ),
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, constraints) => ListView(
-                  padding: const EdgeInsets.all(14),
-                  children: _content(constraints.maxWidth >= 700),
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) => ListView(
+                      padding: const EdgeInsets.all(14),
+                      children: _content(constraints.maxWidth >= 700),
+                    ),
+                  ),
                 ),
-              ),
-            ),
               ],
             ),
           ),
@@ -66,7 +64,6 @@ class _RemoteScreenState extends State<RemoteScreen> {
     );
   }
 
-  /// Grand écran : commandes à gauche, journal à droite.
   List<Widget> _content(bool wide) {
     if (!c.selectedRobot.isConnected) {
       return [
@@ -102,17 +99,24 @@ class _RemoteScreenState extends State<RemoteScreen> {
   }
 
   List<Widget> _controls() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardColor = isDark ? AppColors.card : AppColors.lightCard;
+    final mutedColor = isDark ? AppColors.muted : AppColors.lightMuted;
     final robot = c.selectedRobot;
     final low = robot.battery <= RobotController.lowBattery;
 
     return [
-      Text(robot.name, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted)),
+      Text(
+        robot.name,
+        textAlign: TextAlign.center,
+        style: TextStyle(color: mutedColor),
+      ),
       const SizedBox(height: 8),
       Row(
         children: [
           Expanded(
             child: Panel(
-              color: AppColors.card,
+              color: cardColor,
               child: SizedBox(
                 height: 48,
                 child: Row(
@@ -132,7 +136,7 @@ class _RemoteScreenState extends State<RemoteScreen> {
           const SizedBox(width: 10),
           Expanded(
             child: Panel(
-              color: AppColors.card,
+              color: cardColor,
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
               child: SizedBox(
                 height: 48,
@@ -140,7 +144,9 @@ class _RemoteScreenState extends State<RemoteScreen> {
                   children: [
                     const Icon(Icons.shield_outlined, color: AppColors.cyan),
                     const SizedBox(width: 4),
-                    const Expanded(child: Text('Mode prudent', style: TextStyle(fontSize: 13))),
+                    const Expanded(
+                      child: Text('Mode prudent', style: TextStyle(fontSize: 13)),
+                    ),
                     Switch(
                       value: c.safeMode,
                       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -183,7 +189,10 @@ class _RemoteScreenState extends State<RemoteScreen> {
         ),
       ],
       const SizedBox(height: 16),
-      Text('Vitesse : ${c.speed} %', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+      Text(
+        'Vitesse : ${c.speed} %',
+        style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
+      ),
       Slider(
         value: c.speed.toDouble(),
         max: 100,
@@ -194,20 +203,23 @@ class _RemoteScreenState extends State<RemoteScreen> {
         children: [Text('0 %'), Text('100 %')],
       ),
       if (c.safeMode)
-        const Text(
+        Text(
           'Mode prudent : vitesse limitée à 40 %',
-          style: TextStyle(fontSize: 12, color: AppColors.muted),
+          style: TextStyle(fontSize: 12, color: mutedColor),
         ),
     ];
   }
 
   List<Widget> _log() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardColor = isDark ? AppColors.card : AppColors.lightCard;
     final last = c.lastCommand;
     final commands = c.selectedHistory;
 
     return [
       Panel(
         color: const Color(0xFF34589C),
+        borderColor: const Color(0xFF34589C),
         child: Row(
           children: [
             if (last != null) ...[
@@ -218,13 +230,20 @@ class _RemoteScreenState extends State<RemoteScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Dernière commande :', style: TextStyle(fontWeight: FontWeight.bold)),
+                  const Text(
+                    'Dernière commande :',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
                   Text(
                     last == null
                         ? 'Aucune commande'
                         : last.isStop
                             ? 'STOP • ${last.time}'
                             : '${last.direction} à ${last.speed} % • ${last.time}',
+                    style: const TextStyle(color: Colors.white),
                   ),
                 ],
               ),
@@ -234,14 +253,17 @@ class _RemoteScreenState extends State<RemoteScreen> {
       ),
       const SizedBox(height: 10),
       Panel(
-        color: AppColors.card,
+        color: cardColor,
         child: Column(
           children: [
             const Row(
               children: [
                 Icon(Icons.schedule),
                 SizedBox(width: 8),
-                Text('10 dernières commandes :', style: TextStyle(fontWeight: FontWeight.bold)),
+                Text(
+                  '10 dernières commandes :',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
               ],
             ),
             const SizedBox(height: 8),
@@ -264,7 +286,10 @@ class _RemoteScreenState extends State<RemoteScreen> {
   }
 
   List<Widget> _disconnected() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardColor = isDark ? AppColors.card : AppColors.lightCard;
     final robot = c.selectedRobot;
+
     return [
       Row(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -301,17 +326,24 @@ class _RemoteScreenState extends State<RemoteScreen> {
         borderColor: Colors.redAccent,
         child: Row(
           children: [
-            Icon(Icons.warning_rounded, size: 44),
+            Icon(Icons.warning_rounded, size: 44, color: Colors.white),
             SizedBox(width: 10),
             Expanded(
               child: Column(
                 children: [
-                  Text('Robot déconnecté !',
-                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                  Text(
+                    'Robot déconnecté !',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
                   SizedBox(height: 4),
                   Text(
                     'Les commandes sont désactivées jusqu’à reconnexion.',
                     textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.white),
                   ),
                 ],
               ),
@@ -322,9 +354,12 @@ class _RemoteScreenState extends State<RemoteScreen> {
       const SizedBox(height: 12),
       DirectionPad(enabled: false, onDirection: (_) {}, onStop: null),
       const SizedBox(height: 14),
-      const Panel(
-        color: AppColors.card,
-        child: Text('Veuillez vérifier la connexion du robot.', textAlign: TextAlign.center),
+      Panel(
+        color: cardColor,
+        child: const Text(
+          'Veuillez vérifier la connexion du robot.',
+          textAlign: TextAlign.center,
+        ),
       ),
       TextButton.icon(
         onPressed: () => setState(c.toggleConnection),

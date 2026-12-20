@@ -12,23 +12,31 @@ class RobotCard extends StatelessWidget {
     required this.selected,
     required this.onSelect,
     required this.onDrive,
+    required this.onToggleConnection,
+    this.onDelete,
   });
 
   final Robot robot;
   final bool selected;
   final VoidCallback onSelect;
   final VoidCallback onDrive;
+  final ValueChanged<bool> onToggleConnection;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final onSurface = Theme.of(context).colorScheme.onSurface;
     final status = robot.isConnected ? AppColors.green : AppColors.red;
     final low = robot.battery <= RobotController.lowBattery;
 
     return GestureDetector(
       onTap: onSelect,
       child: Panel(
-        color: AppColors.card,
-        borderColor: selected ? AppColors.blue : AppColors.border,
+        color: isDark ? AppColors.card : AppColors.lightCard,
+        borderColor: selected
+            ? AppColors.blue
+            : (isDark ? AppColors.border : AppColors.lightBorder),
         glow: selected,
         child: Column(
           children: [
@@ -50,31 +58,76 @@ class RobotCard extends StatelessWidget {
                       ),
                       Text('ID : ${robot.id}'),
                       const SizedBox(height: 6),
-                      _line(
-                        Icons.circle,
-                        status,
-                        robot.isConnected ? 'Connecté' : 'Déconnecté',
-                        textColor: robot.isConnected ? AppColors.green : null,
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: Row(
+                          children: [
+                            Icon(Icons.circle, size: 18, color: status),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                robot.isConnected ? 'Connecté' : 'Déconnecté',
+                                style: TextStyle(
+                                  color: robot.isConnected ? AppColors.green : null,
+                                ),
+                              ),
+                            ),
+                            Transform.scale(
+                              scale: 0.8,
+                              child: Switch(
+                                value: robot.isConnected,
+                                onChanged: onToggleConnection,
+                                activeThumbColor: AppColors.green,
+                                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                       _line(
                         low ? Icons.battery_alert : Icons.battery_5_bar,
                         low ? AppColors.red : AppColors.green,
                         '${robot.battery} %',
                       ),
-                      _line(Icons.speed, Colors.white, 'Vitesse : ${robot.speed} %'),
+                      _line(Icons.speed, onSurface, 'Vitesse : ${robot.speed} %'),
                       _line(
                         Icons.shield_outlined,
-                        Colors.white,
+                        onSurface,
                         'Mode prudent : ${robot.safeMode ? 'Oui' : 'Non'}',
+                      ),
+                      _line(
+                        Icons.wifi_tethering,
+                        AppColors.cyan,
+                        '${robot.broker}:${robot.port}',
                       ),
                     ],
                   ),
                 ),
-                if (selected)
-                  const CircleAvatar(
-                    radius: 14,
-                    backgroundColor: AppColors.blue,
-                    child: Icon(Icons.check, size: 18, color: Colors.white),
+                if (selected || onDelete != null)
+                  Column(
+                    children: [
+                      if (selected)
+                        const CircleAvatar(
+                          radius: 14,
+                          backgroundColor: AppColors.blue,
+                          child: Icon(Icons.check, size: 18, color: Colors.white),
+                        ),
+                      if (onDelete != null) ...[
+                        if (selected) const SizedBox(height: 8),
+                        IconButton(
+                          tooltip: 'Supprimer ce robot',
+                          onPressed: onDelete,
+                          icon: const Icon(
+                            Icons.delete_outline,
+                            color: AppColors.red,
+                            size: 22,
+                          ),
+                          visualDensity: VisualDensity.compact,
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
+                        ),
+                      ],
+                    ],
                   ),
               ],
             ),
@@ -95,7 +148,6 @@ class RobotCard extends StatelessWidget {
                     )
                   : OutlinedButton(
                       onPressed: onDrive,
-                      style: OutlinedButton.styleFrom(foregroundColor: Colors.white),
                       child: const Text('Piloter'),
                     ),
             ),
@@ -112,7 +164,13 @@ class RobotCard extends StatelessWidget {
         children: [
           Icon(icon, size: 18, color: color),
           const SizedBox(width: 8),
-          Expanded(child: Text(text, style: TextStyle(color: textColor))),
+          Expanded(
+            child: Text(
+              text,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: textColor),
+            ),
+          ),
         ],
       ),
     );

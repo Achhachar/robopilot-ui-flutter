@@ -18,6 +18,9 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   final _formKey = GlobalKey<FormState>();
   final _name = TextEditingController();
+  final _broker = TextEditingController();
+  final _port = TextEditingController();
+  final _topic = TextEditingController();
   late int _speed;
   late bool _safe;
 
@@ -32,14 +35,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void dispose() {
     _name.dispose();
+    _broker.dispose();
+    _port.dispose();
+    _topic.dispose();
     super.dispose();
   }
 
-  /// Copie les réglages du robot sélectionné dans le formulaire.
   void _fill() {
-    _name.text = c.selectedRobot.name;
-    _speed = c.selectedRobot.speed;
-    _safe = c.selectedRobot.safeMode;
+    final robot = c.selectedRobot;
+    _name.text = robot.name;
+    _broker.text = robot.broker;
+    _port.text = '${robot.port}';
+    _topic.text = robot.topic;
+    _speed = robot.speed;
+    _safe = robot.safeMode;
   }
 
   void _persist(String message) {
@@ -50,7 +59,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void _save() {
     if (!_formKey.currentState!.validate()) return;
     setState(() {
-      c.saveSettings(name: _name.text, startSpeed: _speed, safe: _safe);
+      c.saveSettings(
+        name: _name.text,
+        startSpeed: _speed,
+        safe: _safe,
+        broker: _broker.text,
+        port: int.parse(_port.text.trim()),
+        topic: _topic.text,
+      );
       _fill();
     });
     _persist('Paramètres enregistrés');
@@ -65,8 +81,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _persist('Réglages réinitialisés');
   }
 
+  InputDecoration _fieldDecoration(bool isDark, {IconData? suffix}) {
+    return InputDecoration(
+      suffixIcon: suffix == null ? null : Icon(suffix),
+      filled: true,
+      fillColor: isDark ? AppColors.card : AppColors.lightCard,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Column(
       children: [
         ScreenHeader(title: 'Paramètres', icon: Icons.settings, onBack: widget.onBack),
@@ -85,12 +112,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       TextFormField(
                         controller: _name,
                         validator: RobotController.validateName,
-                        decoration: InputDecoration(
-                          suffixIcon: const Icon(Icons.edit),
-                          filled: true,
-                          fillColor: AppColors.card,
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-                        ),
+                        decoration: _fieldDecoration(isDark, suffix: Icons.edit),
+                      ),
+                      const SizedBox(height: 18),
+                      _title(Icons.dns_outlined, 'Broker MQTT'),
+                      const SizedBox(height: 8),
+                      TextFormField(
+                        controller: _broker,
+                        validator: (v) =>
+                            RobotController.validateNotEmpty(v, 'Broker MQTT'),
+                        decoration: _fieldDecoration(isDark),
+                      ),
+                      const SizedBox(height: 14),
+                      _title(Icons.numbers, 'Port MQTT'),
+                      const SizedBox(height: 8),
+                      TextFormField(
+                        controller: _port,
+                        keyboardType: TextInputType.number,
+                        validator: RobotController.validatePort,
+                        decoration: _fieldDecoration(isDark),
+                      ),
+                      const SizedBox(height: 14),
+                      _title(Icons.topic_outlined, 'Topic MQTT'),
+                      const SizedBox(height: 8),
+                      TextFormField(
+                        controller: _topic,
+                        validator: (v) =>
+                            RobotController.validateNotEmpty(v, 'Topic MQTT'),
+                        decoration: _fieldDecoration(isDark),
                       ),
                       const SizedBox(height: 22),
                       Row(
@@ -136,7 +185,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           Expanded(
                             child: OutlinedButton.icon(
                               onPressed: _reset,
-                              style: OutlinedButton.styleFrom(foregroundColor: Colors.white),
                               icon: const Icon(Icons.refresh),
                               label: const FittedBox(child: Text('Réinitialiser')),
                             ),
@@ -144,16 +192,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ],
                       ),
                       const SizedBox(height: 18),
-                      const Panel(
-                        color: AppColors.card,
-                        child: Row(
+                      Panel(
+                        color: isDark ? AppColors.card : AppColors.lightCard,
+                        child: const Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Icon(Icons.info, color: AppColors.cyan, size: 32),
                             SizedBox(width: 12),
                             Expanded(
                               child: Text(
-                                'Informations\nLes paramètres sont sauvegardés localement sur votre appareil.',
+                                'Informations\nAndroid : port TCP (ex. 1883). Chrome : port WebSocket (ex. 8083). Les paramètres sont sauvegardés localement.',
                               ),
                             ),
                           ],

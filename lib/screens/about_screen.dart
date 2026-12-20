@@ -8,6 +8,9 @@ class AboutScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardColor = isDark ? AppColors.card : AppColors.lightCard;
+
     return Column(
       children: [
         const ScreenHeader(title: 'À propos', icon: Icons.info),
@@ -23,7 +26,10 @@ class AboutScreen extends StatelessWidget {
                     const Text(
                       'RoboPilot UI',
                       style: TextStyle(
-                          fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.cyan),
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.cyan,
+                      ),
                     ),
                     const Text(
                       'Télécommande intelligente\npour robot mobile',
@@ -32,11 +38,13 @@ class AboutScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 20),
                     Panel(
-                      color: AppColors.card,
+                      color: cardColor,
                       child: Column(
                         children: [
-                          const Text('Projet académique – ENIAD Berkane',
-                              style: TextStyle(fontWeight: FontWeight.bold)),
+                          const Text(
+                            'Projet académique – ENIAD Berkane',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
                           const SizedBox(height: 8),
                           _item('Développement : Flutter & Dart'),
                           _item('Filière : Robotique et Objets Connectés'),
@@ -47,7 +55,10 @@ class AboutScreen extends StatelessWidget {
                     const SizedBox(height: 14),
                     const Text(
                       'Innovation • Robotique • Avenir',
-                      style: TextStyle(fontStyle: FontStyle.italic, color: AppColors.cyan),
+                      style: TextStyle(
+                        fontStyle: FontStyle.italic,
+                        color: AppColors.cyan,
+                      ),
                     ),
                   ],
                 ),

@@ -2,35 +2,40 @@ import 'package:flutter/material.dart';
 
 import '../theme.dart';
 
-/// Bloc arrondi bleu nuit utilisé sur tous les écrans.
 class Panel extends StatelessWidget {
   const Panel({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(14),
-    this.color = AppColors.panel,
-    this.borderColor = AppColors.border,
+    this.color,
+    this.borderColor,
     this.glow = false,
   });
 
   final Widget child;
   final EdgeInsets padding;
-  final Color color;
-  final Color borderColor;
+  final Color? color;
+  final Color? borderColor;
   final bool glow;
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final resolvedColor =
+        color ?? (isDark ? AppColors.panel : AppColors.lightPanel);
+    final resolvedBorder =
+        borderColor ?? (isDark ? AppColors.border : AppColors.lightBorder);
+
     return Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: color,
+        color: resolvedColor,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: borderColor, width: glow ? 2 : 1),
+        border: Border.all(color: resolvedBorder, width: glow ? 2 : 1),
         boxShadow: glow
             ? [
                 BoxShadow(
-                  color: borderColor.withValues(alpha: 0.6),
+                  color: resolvedBorder.withValues(alpha: 0.45),
                   blurRadius: 14,
                 ),
               ]
@@ -41,7 +46,6 @@ class Panel extends StatelessWidget {
   }
 }
 
-/// En-tête : retour facultatif, icône, titre et action à droite.
 class ScreenHeader extends StatelessWidget {
   const ScreenHeader({
     super.key,
@@ -100,7 +104,6 @@ class ScreenHeader extends StatelessWidget {
   }
 }
 
-/// Barre de navigation du bas.
 class BottomBar extends StatelessWidget {
   const BottomBar({super.key, required this.index, required this.onTap});
 
@@ -109,13 +112,14 @@ class BottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return BottomNavigationBar(
       currentIndex: index,
       onTap: onTap,
       type: BottomNavigationBarType.fixed,
-      backgroundColor: AppColors.background,
+      backgroundColor: isDark ? AppColors.background : AppColors.lightPanel,
       selectedItemColor: AppColors.cyan,
-      unselectedItemColor: AppColors.muted,
+      unselectedItemColor: isDark ? AppColors.muted : AppColors.lightMuted,
       selectedFontSize: 12,
       unselectedFontSize: 12,
       items: const [

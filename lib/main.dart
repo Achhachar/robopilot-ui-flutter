@@ -14,30 +14,60 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final controller = RobotController();
   await SettingsStorage.load(controller);
-  runApp(RoboPilotApp(controller: controller));
+  final isDark = await SettingsStorage.loadDarkMode();
+  runApp(RoboPilotApp(controller: controller, initialDark: isDark));
 }
 
-class RoboPilotApp extends StatelessWidget {
-  const RoboPilotApp({super.key, required this.controller});
+class RoboPilotApp extends StatefulWidget {
+  const RoboPilotApp({
+    super.key,
+    required this.controller,
+    required this.initialDark,
+  });
 
   final RobotController controller;
+  final bool initialDark;
+
+  @override
+  State<RoboPilotApp> createState() => _RoboPilotAppState();
+}
+
+class _RoboPilotAppState extends State<RoboPilotApp> {
+  late bool _isDark = widget.initialDark;
+
+  void _toggleTheme() {
+    setState(() => _isDark = !_isDark);
+    SettingsStorage.saveDarkMode(_isDark);
+  }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'RoboPilot UI',
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(),
-      home: MainShell(controller: controller),
+      theme: buildTheme(Brightness.light),
+      darkTheme: buildTheme(Brightness.dark),
+      themeMode: _isDark ? ThemeMode.dark : ThemeMode.light,
+      home: MainShell(
+        controller: widget.controller,
+        isDark: _isDark,
+        onToggleTheme: _toggleTheme,
+      ),
     );
   }
 }
 
-/// Contient les quatre onglets de la barre du bas.
 class MainShell extends StatefulWidget {
-  const MainShell({super.key, required this.controller});
+  const MainShell({
+    super.key,
+    required this.controller,
+    required this.isDark,
+    required this.onToggleTheme,
+  });
 
   final RobotController controller;
+  final bool isDark;
+  final VoidCallback onToggleTheme;
 
   @override
   State<MainShell> createState() => _MainShellState();
@@ -56,8 +86,34 @@ class _MainShellState extends State<MainShell> {
       context,
       MaterialPageRoute(builder: (_) => RemoteScreen(controller: c)),
     );
-    // Au retour, on rafraîchit les cartes (batterie, mode prudent...).
     if (mounted) setState(() => _tab = tab ?? _tab);
+  }
+
+  void _addRobot({
+    required String name,
+    required int startSpeed,
+    required bool safe,
+    required String broker,
+    required int port,
+    required String topic,
+  }) {
+    setState(() {
+      final created = c.addRobot(
+        name: name,
+        startSpeed: startSpeed,
+        safe: safe,
+        broker: broker,
+        port: port,
+        topic: topic,
+      );
+      c.selectRobot(created.id);
+    });
+    SettingsStorage.saveCustomRobots(c.robots);
+  }
+
+  void _deleteRobot(String id) {
+    setState(() => c.deleteRobot(id));
+    SettingsStorage.removeRobot(id, c.robots);
   }
 
   @override
@@ -68,9 +124,14 @@ class _MainShellState extends State<MainShell> {
       3 => const AboutScreen(),
       _ => HomeScreen(
           controller: c,
+          isDark: widget.isDark,
           onSelect: (id) => setState(() => c.selectRobot(id)),
           onDrive: _drive,
-          onSettings: () => _goTo(2),
+          onToggleTheme: widget.onToggleTheme,
+          onToggleConnection: (id, isConnected) =>
+              setState(() => c.setConnection(id, isConnected)),
+          onAddRobot: _addRobot,
+          onDeleteRobot: _deleteRobot,
         ),
     };
 
@@ -79,7 +140,6 @@ class _MainShellState extends State<MainShell> {
         child: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
-            // Accueil plus large ; les autres onglets restent lisibles.
             constraints: BoxConstraints(maxWidth: _tab == 0 ? 1000 : 700),
             child: screen,
           ),

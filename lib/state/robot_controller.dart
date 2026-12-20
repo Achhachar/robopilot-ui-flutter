@@ -1,10 +1,11 @@
 import '../models/robot.dart';
 import '../models/robot_command.dart';
+import '../services/mqtt_service.dart';
 
-/// État local de l'application et règles de fonctionnement.
-/// Les écrans appellent ces méthodes à l'intérieur de setState().
 class RobotController {
-  RobotController({DateTime Function()? clock}) : _clock = clock ?? DateTime.now {
+  RobotController({DateTime Function()? clock, MqttService? mqtt})
+      : _clock = clock ?? DateTime.now,
+        _mqtt = mqtt ?? MqttService() {
     speed = selectedRobot.speed;
     safeMode = selectedRobot.safeMode;
   }
@@ -14,13 +15,13 @@ class RobotController {
   static const int lowBattery = 20;
 
   final DateTime Function() _clock;
+  final MqttService _mqtt;
 
   final List<Robot> robots = [
     defaultRobot('R01'),
     defaultRobot('R02'),
   ];
 
-  /// Données initiales du cahier des charges.
   static Robot defaultRobot(String id) => id == 'R01'
       ? Robot(
           id: 'R01',
@@ -44,7 +45,6 @@ class RobotController {
   late int speed;
   late bool safeMode;
 
-  /// Journal : de la commande la plus récente à la plus ancienne.
   final List<RobotCommand> history = [];
 
   Robot robotById(String id) => robots.firstWhere((r) => r.id == id);
@@ -58,9 +58,54 @@ class RobotController {
 
   bool get canMove => selectedRobot.isConnected && !isStopped;
 
-  /// Ramène la vitesse dans [0, 100], et à 40 maximum en mode prudent.
   static int limitSpeed(int value, bool safe) =>
       value.clamp(0, safe ? safeLimit : 100);
+
+  String nextRobotId() {
+    var index = robots.length + 1;
+    while (robots.any((r) => r.id == 'R${index.toString().padLeft(2, '0')}')) {
+      index++;
+    }
+    return 'R${index.toString().padLeft(2, '0')}';
+  }
+
+  Robot addRobot({
+    required String name,
+    required int startSpeed,
+    required bool safe,
+    required String broker,
+    required int port,
+    required String topic,
+  }) {
+    final id = nextRobotId();
+    final robot = Robot(
+      id: id,
+      name: name.trim(),
+      battery: 100,
+      isConnected: true,
+      speed: limitSpeed(startSpeed, safe),
+      safeMode: safe,
+      broker: broker.trim().isEmpty ? Robot.defaultBroker : broker.trim(),
+      port: port,
+      topic: topic.trim().isEmpty ? 'robopilot/$id/cmd' : topic.trim(),
+    );
+    robots.add(robot);
+    return robot;
+  }
+  
+  bool canDelete(String id) => id != 'R01' && id != 'R02';
+
+  void deleteRobot(String id) {
+    if (!canDelete(id)) return;
+    robots.removeWhere((r) => r.id == id);
+    history.removeWhere((c) => c.robotId == id);
+    if (selectedRobotId == id) {
+      selectedRobotId = robots.first.id;
+      isStopped = false;
+      safeMode = selectedRobot.safeMode;
+      speed = limitSpeed(selectedRobot.speed, safeMode);
+    }
+  }
 
   void selectRobot(String id) {
     if (id == selectedRobotId) return;
@@ -79,19 +124,19 @@ class RobotController {
     selectedRobot.speed = limitSpeed(selectedRobot.speed, value);
   }
 
-  /// Retourne false si la commande est refusée (STOP ou déconnecté).
   bool move(String direction) {
     if (!canMove) return false;
-    _record(direction, speed);
-    // Extension facultative : la batterie baisse de 1 % par commande valide.
+    final command = _record(direction, speed);
     selectedRobot.battery = (selectedRobot.battery - 1).clamp(0, 100);
+    _mqtt.publishCommand(selectedRobot, command);
     return true;
   }
 
   void stop() {
     if (!canMove) return;
     isStopped = true;
-    _record('STOP', 0);
+    final command = _record('STOP', 0);
+    _mqtt.publishCommand(selectedRobot, command);
   }
 
   void resume() => isStopped = false;
@@ -99,15 +144,26 @@ class RobotController {
   void toggleConnection() =>
       selectedRobot.isConnected = !selectedRobot.isConnected;
 
+  void setConnection(String id, bool value) =>
+      robotById(id).isConnected = value;
+
   void saveSettings({
     required String name,
     required int startSpeed,
     required bool safe,
+    required String broker,
+    required int port,
+    required String topic,
   }) {
     selectedRobot
       ..name = name.trim()
       ..speed = limitSpeed(startSpeed, safe)
-      ..safeMode = safe;
+      ..safeMode = safe
+      ..broker = broker.trim().isEmpty ? Robot.defaultBroker : broker.trim()
+      ..port = port
+      ..topic = topic.trim().isEmpty
+          ? 'robopilot/${selectedRobot.id}/cmd'
+          : topic.trim();
     safeMode = safe;
     speed = selectedRobot.speed;
   }
@@ -115,15 +171,19 @@ class RobotController {
   void resetSettings() {
     final initial = defaultRobot(selectedRobotId);
     saveSettings(
-      name: initial.name,
+      name: selectedRobotId == 'R01' || selectedRobotId == 'R02'
+          ? initial.name
+          : selectedRobot.name,
       startSpeed: initial.speed,
       safe: initial.safeMode,
+      broker: Robot.defaultBroker,
+      port: Robot.defaultPort,
+      topic: 'robopilot/$selectedRobotId/cmd',
     );
   }
 
   void clearHistory() => history.clear();
 
-  /// Validation du nom : non vide, au moins 3 caractères.
   static String? validateName(String? value) {
     final name = value?.trim() ?? '';
     if (name.isEmpty) return 'Le nom est obligatoire';
@@ -131,16 +191,28 @@ class RobotController {
     return null;
   }
 
-  void _record(String direction, int commandSpeed) {
-    history.insert(
-      0,
-      RobotCommand(
-        robotId: selectedRobotId,
-        direction: direction,
-        speed: commandSpeed,
-        timestamp: _clock(),
-      ),
+  static String? validatePort(String? value) {
+    final parsed = int.tryParse(value?.trim() ?? '');
+    if (parsed == null || parsed < 1 || parsed > 65535) {
+      return 'Port invalide (1–65535)';
+    }
+    return null;
+  }
+
+  static String? validateNotEmpty(String? value, String label) {
+    if ((value?.trim() ?? '').isEmpty) return '$label obligatoire';
+    return null;
+  }
+
+  RobotCommand _record(String direction, int commandSpeed) {
+    final command = RobotCommand(
+      robotId: selectedRobotId,
+      direction: direction,
+      speed: commandSpeed,
+      timestamp: _clock(),
     );
+    history.insert(0, command);
     if (history.length > maxHistory) history.removeLast();
+    return command;
   }
 }

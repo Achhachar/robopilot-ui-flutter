@@ -34,6 +34,9 @@ class HistoryScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardColor = isDark ? AppColors.card : AppColors.lightCard;
+    final mutedColor = isDark ? AppColors.muted : AppColors.lightMuted;
     final history = controller.history;
     final clear = history.isEmpty ? null : () => _confirmClear(context);
 
@@ -50,13 +53,13 @@ class HistoryScreen extends StatelessWidget {
         ),
         Expanded(
           child: history.isEmpty
-              ? const Center(
+              ? Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.history_toggle_off, size: 70, color: AppColors.muted),
-                      SizedBox(height: 10),
-                      Text('Aucune commande pour le moment'),
+                      Icon(Icons.history_toggle_off, size: 70, color: mutedColor),
+                      const SizedBox(height: 10),
+                      const Text('Aucune commande pour le moment'),
                     ],
                   ),
                 )
@@ -67,7 +70,7 @@ class HistoryScreen extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.only(bottom: 6),
                         child: Panel(
-                          color: AppColors.card,
+                          color: cardColor,
                           child: Row(
                             children: [
                               CommandIcon(command.direction),
@@ -76,12 +79,20 @@ class HistoryScreen extends StatelessWidget {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(command.label,
-                                        style: const TextStyle(
-                                            fontSize: 16, fontWeight: FontWeight.bold)),
-                                    Text(controller.robotById(command.robotId).name,
-                                        style: const TextStyle(
-                                            fontSize: 11, color: AppColors.muted)),
+                                    Text(
+                                      command.label,
+                                      style: const TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    Text(
+                                      controller.robotById(command.robotId).name,
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: mutedColor,
+                                      ),
+                                    ),
                                   ],
                                 ),
                               ),
@@ -99,7 +110,6 @@ class HistoryScreen extends StatelessWidget {
             width: double.infinity,
             child: OutlinedButton.icon(
               onPressed: clear,
-              style: OutlinedButton.styleFrom(foregroundColor: Colors.white),
               icon: const Icon(Icons.delete),
               label: const Text('Effacer l\'historique'),
             ),
