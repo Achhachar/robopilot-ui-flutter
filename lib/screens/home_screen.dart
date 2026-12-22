@@ -58,8 +58,12 @@ class HomeScreen extends StatelessWidget {
                 children: [
                   TextFormField(
                     controller: nameCtrl,
-                    validator: RobotController.validateName,
-                    decoration: const InputDecoration(labelText: 'Nom du robot'),
+                    validator: controller.validateRobotName,
+                    autovalidateMode: AutovalidateMode.onUserInteraction,
+                    decoration: const InputDecoration(
+                      labelText: 'Nom du robot',
+                      errorMaxLines: 2,
+                    ),
                   ),
                   const SizedBox(height: 10),
                   TextFormField(

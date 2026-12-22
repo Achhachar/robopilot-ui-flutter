@@ -11,7 +11,14 @@ class MqttService {
   MqttClient? _client;
   String? _activeKey;
 
-  Future<void> publishCommand(Robot robot, RobotCommand command) async {
+  Future<void> _queue = Future.value();
+
+  /// Les envois sont mis en file : un second message ne doit pas interrompre
+  /// la connexion ouverte par le premier.
+  Future<void> publishCommand(Robot robot, RobotCommand command) =>
+      _queue = _queue.then((_) => _publish(robot, command));
+
+  Future<void> _publish(Robot robot, RobotCommand command) async {
     final broker = robot.broker.trim();
     final topic = robot.topic.trim();
     if (broker.isEmpty || topic.isEmpty) return;

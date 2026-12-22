@@ -25,6 +25,9 @@ class SettingsStorage {
     for (final item in rawCustom) {
       final robot = Robot.fromJson(jsonDecode(item) as Map<String, dynamic>);
       if (!controller.robots.any((r) => r.id == robot.id)) {
+        // La batterie est simulée : elle n'est pas conservée entre deux
+        // lancements (même règle que pour R01, R02 et l'historique).
+        robot.battery = 100;
         controller.robots.add(robot);
       }
     }
