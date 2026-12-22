@@ -1,43 +1,52 @@
 import 'package:flutter/material.dart';
 
-import '../theme.dart';
 import '../widgets/common.dart';
 
-/// Présentation académique de l'application.
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
     return Column(
       children: [
-        const ScreenHeader(title: 'À propos', icon: Icons.info),
+        const ScreenHeader(title: 'À propos'),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             children: [
-              Panel(
-                child: Column(
-                  children: [
-                    Image.asset('assets/images/logo.png', height: 100),
-                    const SizedBox(height: 10),
-                    const Text(
-                      'RoboPilot UI',
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.cyan,
-                      ),
+              Row(
+                children: [
+                  Image.asset('assets/images/logo.png', width: 64, height: 64),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'RoboPilot UI',
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.3,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Interface de télécommande et de supervision pour robots mobiles',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
                     ),
-                    const Text(
-                      'Interface de télécommande et de supervision\n'
-                      'pour robots mobiles',
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              _section(Icons.flag_outlined, 'Présentation générale', const [
+              const SizedBox(height: 20),
+              _section(context, 'Présentation générale', const [
                 _Entry(
                   'Objectif',
                   'Piloter et superviser plusieurs robots mobiles depuis une '
@@ -56,7 +65,7 @@ class AboutScreen extends StatelessWidget {
                       'd’urgence et arrêt à batterie vide.',
                 ),
               ]),
-              _section(Icons.checklist, 'Fonctionnalités principales', const [
+              _section(context, 'Fonctionnalités principales', const [
                 _Entry('Gestion des robots', 'Ajout et suppression.'),
                 _Entry(
                   'Identification',
@@ -82,7 +91,7 @@ class AboutScreen extends StatelessWidget {
                       'prudent, sauvegardés localement.',
                 ),
               ]),
-              _section(Icons.memory, 'Technologies utilisées', const [
+              _section(context, 'Technologies utilisées', const [
                 _Entry('Framework', 'Flutter (Material 3).'),
                 _Entry('Langage', 'Dart.'),
                 _Entry(
@@ -107,7 +116,7 @@ class AboutScreen extends StatelessWidget {
                       '(connexion, batterie) est simulé.',
                 ),
               ]),
-              _section(Icons.school_outlined, 'Cadre académique', const [
+              _section(context, 'Cadre académique', const [
                 _Entry(
                   'Projet académique',
                   'Réalisé à l’ENIAD Berkane, filière Robotique et Objets '
@@ -126,29 +135,32 @@ class AboutScreen extends StatelessWidget {
     );
   }
 
-  Widget _section(IconData icon, String title, List<_Entry> entries) {
+  Widget _section(
+    BuildContext context,
+    String title,
+    List<_Entry> entries,
+  ) {
+    final scheme = Theme.of(context).colorScheme;
+
     return Padding(
-      padding: const EdgeInsets.only(top: 14),
+      padding: const EdgeInsets.only(bottom: 14),
       child: Panel(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Icon(icon, color: AppColors.cyan, size: 28),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ],
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: scheme.primary,
+              ),
             ),
-            ...entries,
+            const SizedBox(height: 6),
+            for (var i = 0; i < entries.length; i++) ...[
+              if (i > 0) const Divider(height: 16),
+              entries[i],
+            ],
           ],
         ),
       ),
@@ -164,19 +176,30 @@ class _Entry extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
     return Padding(
-      padding: const EdgeInsets.only(top: 10),
-      child: Text.rich(
-        TextSpan(
-          children: [
-            TextSpan(
-              text: '$label : ',
-              style: const TextStyle(fontWeight: FontWeight.bold),
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
             ),
-            TextSpan(text: text),
-          ],
-        ),
-        style: const TextStyle(fontSize: 14, height: 1.35),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            text,
+            style: TextStyle(
+              fontSize: 13,
+              height: 1.4,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ],
       ),
     );
   }

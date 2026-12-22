@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../state/robot_controller.dart';
@@ -21,7 +20,6 @@ class HistoryScreen extends StatefulWidget {
 }
 
 class _HistoryScreenState extends State<HistoryScreen> {
-  // ALL signifie que tous les robots sont affichés.
   String selectedRobotId = 'ALL';
 
   RobotController get controller => widget.controller;
@@ -35,116 +33,136 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark =
-        Theme.of(context).brightness == Brightness.dark;
+    final scheme = Theme.of(context).colorScheme;
+    final activeFilter = selectedRobotId == 'ALL' ||
+            controller.robots.any((r) => r.id == selectedRobotId)
+        ? selectedRobotId
+        : 'ALL';
 
-    final mutedColor =
-        isDark ? AppColors.muted : AppColors.lightMuted;
-
-    // Filtrer les commandes selon le robot sélectionné.
     final filteredHistory = controller.history
         .where(
           (command) =>
-              selectedRobotId == 'ALL' ||
-              command.robotId == selectedRobotId,
+              activeFilter == 'ALL' || command.robotId == activeFilter,
         )
-        .toList();
+        .toList()
+      ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
 
-    // Trier du plus récent au plus ancien.
-    filteredHistory.sort(
-      (a, b) => b.timestamp.compareTo(a.timestamp),
-    );
-
-    // Vérifier si l'historique complet est vide.
     final allHistoryEmpty = controller.history.isEmpty;
 
     return Column(
       children: [
-        const ScreenHeader(
+        ScreenHeader(
           title: 'Historique',
-          icon: Icons.schedule,
+          trailing: allHistoryEmpty
+              ? null
+              : IconButton(
+                  tooltip: 'Supprimer tout l’historique',
+                  onPressed: () => _clear(context),
+                  icon: Icon(Icons.delete_outline, color: scheme.error),
+                ),
         ),
-
         Expanded(
           child: allHistoryEmpty
-              ? _emptyState(mutedColor)
+              ? _emptyState(scheme)
               : ListView(
-                  padding: const EdgeInsets.all(14),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
                   children: [
-                    // FILTRE PAR ROBOT
-                    _filterSection(),
-
-                    const SizedBox(height: 16),
-
-                    // TITRE ET NOMBRE DE COMMANDES
+                    DropdownButtonFormField<String>(
+                      value: activeFilter,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        prefixIcon: Icon(Icons.smart_toy_outlined),
+                        labelText: 'Filtrer par robot',
+                      ),
+                      items: [
+                        const DropdownMenuItem<String>(
+                          value: 'ALL',
+                          child: Text('Tous les robots'),
+                        ),
+                        for (final robot in controller.robots)
+                          DropdownMenuItem<String>(
+                            value: robot.id,
+                            child: Text(
+                              '${robot.name} (${robot.id})',
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                      ],
+                      onChanged: (value) {
+                        if (value == null) return;
+                        setState(() => selectedRobotId = value);
+                      },
+                    ),
+                    const SizedBox(height: 18),
                     Row(
                       children: [
                         const Expanded(
                           child: Text(
                             'Commandes enregistrées',
                             style: TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
                         Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 6,
+                            horizontal: 10,
+                            vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.cyan.withOpacity(0.12),
+                            color: scheme.primaryContainer,
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text(
                             '${filteredHistory.length} commande(s)',
-                            style: const TextStyle(
-                              color: AppColors.cyan,
-                              fontWeight: FontWeight.bold,
+                            style: TextStyle(
+                              color: scheme.onPrimaryContainer,
+                              fontWeight: FontWeight.w600,
                               fontSize: 12,
                             ),
                           ),
                         ),
                       ],
                     ),
-
                     const SizedBox(height: 12),
-
-                    // LISTE DES COMMANDES
                     if (filteredHistory.isEmpty)
-                      _noFilteredCommands(mutedColor)
+                      _noFilteredCommands(scheme)
                     else
-                      for (final command in filteredHistory)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
-                          child: HistoryTile(
-                            command: command,
-                            robotName: controller
-                                .robotById(command.robotId)
-                                .name,
-                          ),
+                      Panel(
+                        padding: EdgeInsets.zero,
+                        child: Column(
+                          children: [
+                            for (var i = 0; i < filteredHistory.length; i++) ...[
+                              if (i > 0) const Divider(indent: 62),
+                              HistoryTile(
+                                command: filteredHistory[i],
+                                robotName: controller
+                                    .robotById(filteredHistory[i].robotId)
+                                    .name,
+                              ),
+                            ],
+                          ],
                         ),
+                      ),
                   ],
                 ),
         ),
-
-        // BOUTON DE SUPPRESSION
         Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
           child: SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
               key: const Key('clear-history'),
-              onPressed: allHistoryEmpty
-                  ? null
-                  : () => _clear(context),
+              onPressed: allHistoryEmpty ? null : () => _clear(context),
               icon: const Icon(Icons.delete_outline),
               label: const Text('Supprimer tout l’historique'),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.red,
-                padding: const EdgeInsets.symmetric(
-                  vertical: 14,
+                side: BorderSide(
+                  color: allHistoryEmpty
+                      ? scheme.outlineVariant
+                      : AppColors.red.withValues(alpha: 0.5),
                 ),
               ),
             ),
@@ -154,168 +172,57 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
   }
 
-  // --------------------------------------------------
-  // FILTRE PAR ROBOT
-  // --------------------------------------------------
-
-  Widget _filterSection() {
-    final isDark =
-        Theme.of(context).brightness == Brightness.dark;
-
-    final cardColor =
-        isDark ? AppColors.card : AppColors.lightCard;
-
-    return Panel(
-      color: cardColor,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Row(
-            children: [
-              Icon(
-                Icons.filter_list,
-                color: AppColors.cyan,
-              ),
-              SizedBox(width: 8),
-              Text(
-                'Filtrer par robot',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 12),
-
-          DropdownButtonFormField<String>(
-            value: selectedRobotId,
-            isExpanded: true,
-            decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.smart_toy),
-              labelText: 'Sélectionner un robot',
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 12,
-              ),
-            ),
-            items: [
-              const DropdownMenuItem<String>(
-                value: 'ALL',
-                child: Text('Tous les robots'),
-              ),
-
-              for (final robot in controller.robots)
-                DropdownMenuItem<String>(
-                  value: robot.id,
-                  child: Text(
-                    '${robot.name} (${robot.id})',
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-            ],
-            onChanged: (value) {
-              if (value == null) return;
-
-              setState(() {
-                selectedRobotId = value;
-              });
-            },
-          ),
-
-          const SizedBox(height: 8),
-
-          const Row(
-            children: [
-              Icon(
-                Icons.arrow_downward,
-                size: 16,
-                color: AppColors.cyan,
-              ),
-              SizedBox(width: 5),
-              Text(
-                'Du plus récent au plus ancien',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: AppColors.cyan,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  // --------------------------------------------------
-  // AUCUNE COMMANDE
-  // --------------------------------------------------
-
-  Widget _noFilteredCommands(Color mutedColor) {
+  Widget _noFilteredCommands(ColorScheme scheme) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 55),
+      padding: const EdgeInsets.symmetric(vertical: 48),
       child: Column(
         children: [
           Icon(
             Icons.history_toggle_off,
-            size: 65,
-            color: mutedColor,
+            size: 56,
+            color: scheme.onSurfaceVariant,
           ),
           const SizedBox(height: 12),
           const Text(
             'Aucune commande pour ce robot',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 16,
-            ),
+            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           Text(
-            'Sélectionne un autre robot pour consulter '
-            'son historique.',
+            'Sélectionne un autre robot pour consulter son historique.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: mutedColor),
+            style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
           ),
         ],
       ),
     );
   }
 
-  // --------------------------------------------------
-  // HISTORIQUE COMPLET VIDE
-  // --------------------------------------------------
-
-  Widget _emptyState(Color mutedColor) {
+  Widget _emptyState(ColorScheme scheme) {
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.history_toggle_off,
-            size: 70,
-            color: mutedColor,
-          ),
-          const SizedBox(height: 10),
-          const Text(
-            'Aucune commande pour le moment',
-            style: TextStyle(
-              fontWeight: FontWeight.w500,
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.history_toggle_off,
+              size: 64,
+              color: scheme.onSurfaceVariant,
             ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Les commandes des robots apparaîtront ici.',
-            style: TextStyle(
-              color: mutedColor,
-              fontSize: 12,
+            const SizedBox(height: 12),
+            const Text(
+              'Aucune commande pour le moment',
+              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
             ),
-          ),
-        ],
+            const SizedBox(height: 6),
+            Text(
+              'Les commandes des robots apparaîtront ici.',
+              style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
+            ),
+          ],
+        ),
       ),
     );
   }

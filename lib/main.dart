@@ -140,7 +140,7 @@ class _MainShellState extends State<MainShell> {
         child: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: _tab == 0 ? 1000 : 700),
+            constraints: BoxConstraints(maxWidth: _tab == 0 ? 960 : 720),
             child: screen,
           ),
         ),

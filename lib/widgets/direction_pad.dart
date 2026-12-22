@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../theme.dart';
 
-/// Pavé directionnel avec STOP central.
 class DirectionPad extends StatelessWidget {
   const DirectionPad({
     super.key,
@@ -17,62 +17,104 @@ class DirectionPad extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
     return Center(
-      child: SizedBox(
-        width: 264,
-        height: 240,
+      child: Container(
+        width: 248,
+        height: 248,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: scheme.surfaceContainerHigh,
+          border: Border.all(
+            color: scheme.outlineVariant.withValues(alpha: 0.7),
+          ),
+        ),
         child: Stack(
+          alignment: Alignment.center,
           children: [
-            Positioned(top: 0, left: 92, child: _arrow('Avancer', Icons.keyboard_arrow_up)),
-            Positioned(bottom: 0, left: 92, child: _arrow('Reculer', Icons.keyboard_arrow_down)),
-            Positioned(left: 0, top: 80, child: _arrow('Gauche', Icons.keyboard_arrow_left)),
-            Positioned(right: 0, top: 80, child: _arrow('Droite', Icons.keyboard_arrow_right)),
-            Positioned(left: 76, top: 64, child: _stopButton()),
+            Positioned(
+              top: 10,
+              child: _arrow(context, 'Avancer', Icons.keyboard_arrow_up_rounded),
+            ),
+            Positioned(
+              bottom: 10,
+              child: _arrow(context, 'Reculer', Icons.keyboard_arrow_down_rounded),
+            ),
+            Positioned(
+              left: 10,
+              child: _arrow(context, 'Gauche', Icons.keyboard_arrow_left_rounded),
+            ),
+            Positioned(
+              right: 10,
+              child: _arrow(context, 'Droite', Icons.keyboard_arrow_right_rounded),
+            ),
+            _stopButton(context),
           ],
         ),
       ),
     );
   }
 
-  Widget _arrow(String direction, IconData icon) {
+  Widget _arrow(BuildContext context, String direction, IconData icon) {
+    final scheme = Theme.of(context).colorScheme;
+
     return IconButton(
       key: Key(direction),
       tooltip: direction,
-      onPressed: enabled ? () => onDirection(direction) : null,
-      icon: Icon(icon, size: 48),
+      onPressed: enabled
+          ? () {
+              HapticFeedback.lightImpact();
+              onDirection(direction);
+            }
+          : null,
+      icon: Icon(icon, size: 36),
       style: IconButton.styleFrom(
-        fixedSize: const Size(80, 80),
-        foregroundColor: Colors.white,
-        disabledForegroundColor: Colors.white38,
-        backgroundColor: AppColors.card,
-        disabledBackgroundColor: AppColors.card.withValues(alpha: 0.5),
-        side: BorderSide(color: enabled ? AppColors.blue : Colors.transparent, width: 2),
+        fixedSize: const Size(64, 64),
+        foregroundColor: scheme.onSurface,
+        disabledForegroundColor: scheme.onSurface.withValues(alpha: 0.3),
+        backgroundColor: scheme.surface,
+        disabledBackgroundColor: scheme.surface.withValues(alpha: 0.45),
+        shape: const CircleBorder(),
+        side: BorderSide(
+          color: enabled
+              ? scheme.outlineVariant
+              : scheme.outlineVariant.withValues(alpha: 0.35),
+        ),
       ),
     );
   }
 
-  Widget _stopButton() {
+  Widget _stopButton(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
     return SizedBox(
-      width: 112,
-      height: 112,
+      width: 96,
+      height: 96,
       child: FilledButton(
         key: const Key('stop'),
-        onPressed: onStop,
+        onPressed: onStop == null
+            ? null
+            : () {
+                HapticFeedback.heavyImpact();
+                onStop!();
+              },
         style: FilledButton.styleFrom(
           shape: const CircleBorder(),
           padding: EdgeInsets.zero,
           backgroundColor: AppColors.red,
           foregroundColor: Colors.white,
-          disabledBackgroundColor: AppColors.card,
-          disabledForegroundColor: Colors.white38,
-          elevation: 8,
+          disabledBackgroundColor: scheme.surfaceContainerHighest,
+          disabledForegroundColor: scheme.onSurface.withValues(alpha: 0.38),
+          elevation: 2,
         ),
-        child: const Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.stop, size: 40),
-            Text('STOP', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-          ],
+        child: const Text(
+          'STOP',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.8,
+          ),
         ),
       ),
     );

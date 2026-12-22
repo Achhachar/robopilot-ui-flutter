@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../models/robot.dart';
 import '../state/robot_controller.dart';
 import '../theme.dart';
-import '../widgets/common.dart';
 import '../widgets/robot_card.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -35,7 +34,7 @@ class HomeScreen extends StatelessWidget {
   }) onAddRobot;
   final ValueChanged<String> onDeleteRobot;
 
-  Future<void> _showAddDialog(BuildContext context) async {
+  Future<void> _showAddSheet(BuildContext context) async {
     final formKey = GlobalKey<FormState>();
     final nextId = controller.nextRobotId();
     final nameCtrl = TextEditingController();
@@ -45,17 +44,30 @@ class HomeScreen extends StatelessWidget {
     var speed = 30;
     var safe = true;
 
-    await showDialog<void>(
+    await showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      useSafeArea: true,
       builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: Text('Nouveau robot ($nextId)'),
-          content: SingleChildScrollView(
+        builder: (context, setSheetState) {
+          final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+          return SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(20, 4, 20, bottomInset + 20),
             child: Form(
               key: formKey,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  Text(
+                    'Nouveau robot ($nextId)',
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
                   TextFormField(
                     controller: nameCtrl,
                     validator: controller.validateRobotName,
@@ -65,39 +77,45 @@ class HomeScreen extends StatelessWidget {
                       errorMaxLines: 2,
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
                   TextFormField(
                     controller: brokerCtrl,
                     validator: (v) =>
                         RobotController.validateNotEmpty(v, 'Broker MQTT'),
                     decoration: const InputDecoration(labelText: 'Broker MQTT'),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
                   TextFormField(
                     controller: portCtrl,
                     keyboardType: TextInputType.number,
                     validator: RobotController.validatePort,
                     decoration: const InputDecoration(labelText: 'Port MQTT'),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
                   TextFormField(
                     controller: topicCtrl,
                     validator: (v) =>
                         RobotController.validateNotEmpty(v, 'Topic MQTT'),
                     decoration: const InputDecoration(labelText: 'Topic MQTT'),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 16),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('Vitesse de départ'),
-                      Text('$speed %'),
+                      const Text(
+                        'Vitesse de départ',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      Text(
+                        '$speed %',
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
                     ],
                   ),
                   Slider(
                     value: speed.toDouble(),
                     max: 100,
-                    onChanged: (v) => setDialogState(
+                    onChanged: (v) => setSheetState(
                       () => speed = RobotController.limitSpeed(v.round(), safe),
                     ),
                   ),
@@ -105,37 +123,45 @@ class HomeScreen extends StatelessWidget {
                     contentPadding: EdgeInsets.zero,
                     title: const Text('Mode prudent (max 40 %)'),
                     value: safe,
-                    onChanged: (v) => setDialogState(() {
+                    onChanged: (v) => setSheetState(() {
                       safe = v;
                       speed = RobotController.limitSpeed(speed, v);
                     }),
                   ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => Navigator.pop(context),
+                          child: const Text('Annuler'),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: FilledButton(
+                          onPressed: () {
+                            if (!formKey.currentState!.validate()) return;
+                            onAddRobot(
+                              name: nameCtrl.text,
+                              startSpeed: speed,
+                              safe: safe,
+                              broker: brokerCtrl.text,
+                              port: int.parse(portCtrl.text.trim()),
+                              topic: topicCtrl.text,
+                            );
+                            Navigator.pop(context);
+                          },
+                          child: const Text('Créer'),
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Annuler'),
-            ),
-            FilledButton(
-              onPressed: () {
-                if (!formKey.currentState!.validate()) return;
-                onAddRobot(
-                  name: nameCtrl.text,
-                  startSpeed: speed,
-                  safe: safe,
-                  broker: brokerCtrl.text,
-                  port: int.parse(portCtrl.text.trim()),
-                  topic: topicCtrl.text,
-                );
-                Navigator.pop(context);
-              },
-              child: const Text('Créer'),
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
@@ -166,96 +192,102 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
     return ListView(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
       children: [
         Row(
           children: [
-            Image.asset('assets/images/logo.png', width: 90, height: 60),
-            const SizedBox(width: 10),
-            const Expanded(
+            Image.asset('assets/images/logo.png', width: 52, height: 52),
+            const SizedBox(width: 12),
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  const Text(
                     'RoboPilot UI',
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.3,
+                    ),
                   ),
                   Text(
                     'Télécommande de robot mobile',
-                    style: TextStyle(fontSize: 12),
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
                 ],
               ),
             ),
-            IconButton(
+            IconButton.filledTonal(
               tooltip: isDark ? 'Mode clair' : 'Mode sombre',
               onPressed: onToggleTheme,
-              icon: Icon(isDark ? Icons.light_mode : Icons.dark_mode),
+              icon: Icon(
+                isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+              ),
             ),
           ],
         ),
-        const SizedBox(height: 12),
-        Panel(
-          child: Column(
-            children: [
-              Row(
+        const SizedBox(height: 22),
+        Row(
+          children: [
+            const Expanded(
+              child: Text(
+                'Mes robots',
+                style: TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            FilledButton.icon(
+              onPressed: () => _showAddSheet(context),
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('Ajouter'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final cards = [
+              for (final robot in controller.robots)
+                RobotCard(
+                  robot: robot,
+                  selected: robot.id == controller.selectedRobotId,
+                  onSelect: () => onSelect(robot.id),
+                  onDrive: () => onDrive(robot.id),
+                  onToggleConnection: (value) =>
+                      onToggleConnection(robot.id, value),
+                  onDelete: controller.canDelete(robot.id)
+                      ? () => _confirmDelete(context, robot)
+                      : null,
+                ),
+            ];
+            if (constraints.maxWidth >= 700) {
+              final itemWidth = (constraints.maxWidth - 14) / 2;
+              return Wrap(
+                spacing: 14,
+                runSpacing: 14,
                 children: [
-                  const Icon(Icons.smart_toy, color: AppColors.cyan, size: 30),
-                  const SizedBox(width: 10),
-                  const Expanded(
-                    child: Text(
-                      'Mes robots',
-                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                  FilledButton.icon(
-                    onPressed: () => _showAddDialog(context),
-                    icon: const Icon(Icons.add, size: 18),
-                    label: const Text('Ajouter'),
-                  ),
+                  for (final card in cards)
+                    SizedBox(width: itemWidth, child: card),
                 ],
-              ),
-              const SizedBox(height: 14),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final cards = [
-                    for (final robot in controller.robots)
-                      RobotCard(
-                        robot: robot,
-                        selected: robot.id == controller.selectedRobotId,
-                        onSelect: () => onSelect(robot.id),
-                        onDrive: () => onDrive(robot.id),
-                        onToggleConnection: (value) =>
-                            onToggleConnection(robot.id, value),
-                        onDelete: controller.canDelete(robot.id)
-                            ? () => _confirmDelete(context, robot)
-                            : null,
-                      ),
-                  ];
-                  if (constraints.maxWidth >= 700) {
-                    final itemWidth = (constraints.maxWidth - 14) / 2;
-                    return Wrap(
-                      spacing: 14,
-                      runSpacing: 14,
-                      children: [
-                        for (final card in cards)
-                          SizedBox(width: itemWidth, child: card),
-                      ],
-                    );
-                  }
-                  return Column(
-                    children: [
-                      for (var i = 0; i < cards.length; i++) ...[
-                        if (i > 0) const SizedBox(height: 14),
-                        cards[i],
-                      ],
-                    ],
-                  );
-                },
-              ),
-            ],
-          ),
+              );
+            }
+            return Column(
+              children: [
+                for (var i = 0; i < cards.length; i++) ...[
+                  if (i > 0) const SizedBox(height: 14),
+                  cards[i],
+                ],
+              ],
+            );
+          },
         ),
       ],
     );

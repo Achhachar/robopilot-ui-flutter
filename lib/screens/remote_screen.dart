@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../state/robot_controller.dart';
@@ -23,10 +22,6 @@ class RemoteScreen extends StatefulWidget {
 class _RemoteScreenState extends State<RemoteScreen> {
   RobotController get c => widget.controller;
 
-  // --------------------------------------------------
-  // INTERFACE PRINCIPALE
-  // --------------------------------------------------
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -38,17 +33,15 @@ class _RemoteScreenState extends State<RemoteScreen> {
         child: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1000),
+            constraints: const BoxConstraints(maxWidth: 960),
             child: Column(
               children: [
                 _header(),
                 Expanded(
                   child: LayoutBuilder(
                     builder: (context, constraints) => ListView(
-                      padding: const EdgeInsets.all(14),
-                      children: _content(
-                        constraints.maxWidth >= 700,
-                      ),
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+                      children: _content(constraints.maxWidth >= 700),
                     ),
                   ),
                 ),
@@ -60,15 +53,11 @@ class _RemoteScreenState extends State<RemoteScreen> {
     );
   }
 
-  // --------------------------------------------------
-  // EN-TÊTE ET BOUTON CONNECTER / DÉCONNECTER
-  // --------------------------------------------------
-
   Widget _header() {
     final connected = c.selectedRobot.isConnected;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 10, 12, 10),
+      padding: const EdgeInsets.fromLTRB(8, 10, 16, 6),
       child: Row(
         children: [
           IconButton(
@@ -76,41 +65,33 @@ class _RemoteScreenState extends State<RemoteScreen> {
             onPressed: () => Navigator.pop(context),
             icon: const Icon(Icons.arrow_back),
           ),
-
           const SizedBox(width: 4),
-
           const Expanded(
             child: Text(
               'Télécommande',
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 20,
-                fontWeight: FontWeight.bold,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
-
-          // Bouton de connexion / déconnexion
           FilledButton.icon(
             key: const Key('connection'),
-            onPressed: () {
-              setState(c.toggleConnection);
-            },
+            onPressed: () => setState(c.toggleConnection),
             icon: Icon(
-              connected ? Icons.wifi_off : Icons.wifi,
-              size: 18,
+              connected ? Icons.wifi_off_rounded : Icons.wifi_rounded,
+              size: 16,
             ),
-            label: Text(
-              connected ? 'Déconnecter' : 'Connecter',
-            ),
+            label: Text(connected ? 'Déconnecter' : 'Connecter'),
             style: FilledButton.styleFrom(
-              backgroundColor:
-                  connected ? AppColors.red : AppColors.green,
-              foregroundColor: Colors.white,
-              minimumSize: const Size(0, 40),
-              padding: const EdgeInsets.symmetric(
-                horizontal: 14,
-              ),
+              backgroundColor: connected
+                  ? AppColors.red.withValues(alpha: 0.14)
+                  : AppColors.green.withValues(alpha: 0.16),
+              foregroundColor: connected ? AppColors.red : AppColors.green,
+              elevation: 0,
+              minimumSize: const Size(0, 38),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
             ),
           ),
         ],
@@ -118,14 +99,8 @@ class _RemoteScreenState extends State<RemoteScreen> {
     );
   }
 
-  // --------------------------------------------------
-  // ORGANISATION DU CONTENU
-  // --------------------------------------------------
-
   List<Widget> _content(bool wide) {
-    final robot = c.selectedRobot;
-
-    if (!robot.isConnected) {
+    if (!c.selectedRobot.isConnected) {
       return [
         Center(
           child: ConstrainedBox(
@@ -142,7 +117,7 @@ class _RemoteScreenState extends State<RemoteScreen> {
     if (!wide) {
       return [
         ..._controls(),
-        const SizedBox(height: 10),
+        const SizedBox(height: 14),
         ..._log(),
       ];
     }
@@ -168,134 +143,118 @@ class _RemoteScreenState extends State<RemoteScreen> {
     ];
   }
 
-  // --------------------------------------------------
-  // COMMANDES ET BATTERIE
-  // --------------------------------------------------
-
   List<Widget> _controls() {
-    final isDark =
-        Theme.of(context).brightness == Brightness.dark;
-
-    final cardColor =
-        isDark ? AppColors.card : AppColors.lightCard;
-
-    final mutedColor =
-        isDark ? AppColors.muted : AppColors.lightMuted;
-
+    final scheme = Theme.of(context).colorScheme;
     final robot = c.selectedRobot;
-
     final low = robot.battery <= RobotController.lowBattery;
     final empty = c.isBatteryEmpty;
 
     return [
       Text(
-        robot.name,
-        textAlign: TextAlign.center,
-        style: TextStyle(color: mutedColor),
+        '${robot.name} (${robot.id})',
+        style: TextStyle(
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+          color: scheme.onSurfaceVariant,
+        ),
       ),
-
-      const SizedBox(height: 8),
-
-      // Batterie et mode prudent
+      const SizedBox(height: 12),
       Row(
         children: [
           Expanded(
             child: Panel(
-              color: cardColor,
-              child: SizedBox(
-                height: 48,
-                child: Row(
-                  children: [
-                    Icon(
-                      empty
-                          ? Icons.battery_0_bar
-                          : low
-                              ? Icons.battery_alert
-                              : Icons.battery_5_bar,
-                      color: low
-                          ? AppColors.red
-                          : AppColors.green,
-                      size: 32,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Row(
+                children: [
+                  Icon(
+                    empty
+                        ? Icons.battery_0_bar
+                        : low
+                            ? Icons.battery_alert
+                            : Icons.battery_5_bar,
+                    color: low ? AppColors.red : AppColors.green,
+                    size: 28,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Batterie',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        Text(
+                          '${robot.battery} %',
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        'Batterie : ${robot.battery} %',
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
-
-          const SizedBox(width: 10),
-
+          const SizedBox(width: 12),
           Expanded(
             child: Panel(
-              color: cardColor,
-              padding: const EdgeInsets.symmetric(
-                horizontal: 10,
-                vertical: 14,
-              ),
-              child: SizedBox(
-                height: 48,
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.shield_outlined,
-                      color: AppColors.cyan,
-                    ),
-                    const SizedBox(width: 4),
-                    const Expanded(
-                      child: Text(
-                        'Mode prudent',
-                        style: TextStyle(fontSize: 13),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.shield_outlined,
+                    color: scheme.primary,
+                    size: 22,
+                  ),
+                  const SizedBox(width: 8),
+                  const Expanded(
+                    child: Text(
+                      'Mode prudent',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                    Switch(
+                  ),
+                  Transform.scale(
+                    scale: 0.8,
+                    alignment: Alignment.centerRight,
+                    child: Switch(
                       value: c.safeMode,
-                      materialTapTargetSize:
-                          MaterialTapTargetSize.shrinkWrap,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       onChanged: (v) {
-                        setState(() {
-                          c.setSafeMode(v);
-                        });
+                        setState(() => c.setSafeMode(v));
                         SettingsStorage.save(robot);
                       },
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
         ],
       ),
-
-      // Message batterie épuisée
       if (empty) ...[
-        const SizedBox(height: 10),
-
-        const Panel(
-          color: AppColors.red,
-          borderColor: Colors.redAccent,
+        const SizedBox(height: 12),
+        Panel(
+          color: scheme.errorContainer,
+          borderColor: scheme.error.withValues(alpha: 0.4),
           child: Row(
             children: [
-              Icon(
-                Icons.battery_0_bar,
-                size: 36,
-                color: Colors.white,
-              ),
-              SizedBox(width: 10),
+              Icon(Icons.battery_0_bar, size: 30, color: scheme.onErrorContainer),
+              const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  'Batterie épuisée : le robot est arrêté. '
-                  'La connexion a été désactivée automatiquement. '
-                  'Appuyez sur Connecter pour rétablir la connexion '
-                  'et simuler une recharge à 100 %.',
+                  'Batterie épuisée : robot arrêté. Appuyez sur Connecter pour simuler une recharge à 100 %.',
                   style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    fontWeight: FontWeight.w600,
+                    color: scheme.onErrorContainer,
                   ),
                 ),
               ),
@@ -304,142 +263,143 @@ class _RemoteScreenState extends State<RemoteScreen> {
         ),
       ] else if (low) ...[
         const SizedBox(height: 10),
-        const Text(
-          'Attention : batterie faible (20 % ou moins)',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: Colors.orangeAccent,
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            color: AppColors.amber.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: const Row(
+            children: [
+              Icon(Icons.warning_amber_rounded, color: AppColors.amber, size: 20),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Batterie faible (20 % ou moins)',
+                  style: TextStyle(
+                    color: AppColors.amber,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ],
-
-      const SizedBox(height: 16),
-
-      // Pavé directionnel
+      const SizedBox(height: 22),
       DirectionPad(
         enabled: c.canMove,
-        onDirection: (d) {
-          setState(() {
-            c.move(d);
-          });
-        },
-        onStop: c.canMove
-            ? () => setState(c.stop)
-            : null,
+        onDirection: (d) => setState(() => c.move(d)),
+        onStop: c.canMove ? () => setState(c.stop) : null,
       ),
-
-      // Reprendre après STOP
       if (c.isStopped && !empty) ...[
-        const SizedBox(height: 12),
-
-        const Text(
-          'État : Arrêt',
-          textAlign: TextAlign.center,
-        ),
-
-        const SizedBox(height: 6),
-
+        const SizedBox(height: 14),
         Center(
-          child: FilledButton.icon(
-            onPressed: () {
-              setState(c.resume);
-            },
-            icon: const Icon(Icons.play_arrow),
-            label: const Text('Reprendre'),
+          child: FilledButton.tonalIcon(
+            onPressed: () => setState(c.resume),
+            icon: const Icon(Icons.play_arrow_rounded),
+            label: const Text('Reprendre le pilotage'),
           ),
         ),
       ],
-
-      const SizedBox(height: 16),
-
-      // Vitesse
-      Text(
-        'Vitesse : ${c.speed} %',
-        style: const TextStyle(
-          fontSize: 19,
-          fontWeight: FontWeight.bold,
+      const SizedBox(height: 22),
+      Panel(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Vitesse',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                ),
+                Text(
+                  '${c.speed} %',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.primary,
+                  ),
+                ),
+              ],
+            ),
+            Slider(
+              value: c.speed.toDouble(),
+              max: 100,
+              onChanged: empty
+                  ? null
+                  : (v) => setState(() => c.setSpeed(v.round())),
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  '0 %',
+                  style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                ),
+                Text(
+                  '100 %',
+                  style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                ),
+              ],
+            ),
+            if (c.safeMode) ...[
+              const SizedBox(height: 6),
+              Text(
+                'Mode prudent : vitesse limitée à 40 %',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ],
         ),
       ),
-
-      Slider(
-        value: c.speed.toDouble(),
-        max: 100,
-        onChanged: empty
-            ? null
-            : (v) {
-                setState(() {
-                  c.setSpeed(v.round());
-                });
-              },
-      ),
-
-      const Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text('0 %'),
-          Text('100 %'),
-        ],
-      ),
-
-      if (c.safeMode)
-        Text(
-          'Mode prudent : vitesse limitée à 40 %',
-          style: TextStyle(
-            fontSize: 12,
-            color: mutedColor,
-          ),
-        ),
     ];
   }
 
-  // --------------------------------------------------
-  // DERNIÈRE COMMANDE ET HISTORIQUE
-  // --------------------------------------------------
-
   List<Widget> _log() {
-    final isDark =
-        Theme.of(context).brightness == Brightness.dark;
-
-    final cardColor =
-        isDark ? AppColors.card : AppColors.lightCard;
-
+    final scheme = Theme.of(context).colorScheme;
     final last = c.lastCommand;
     final commands = c.recentHistory;
 
     return [
       Panel(
-        color: const Color(0xFF34589C),
-        borderColor: const Color(0xFF34589C),
+        color: scheme.primaryContainer.withValues(alpha: 0.45),
+        borderColor: scheme.primary.withValues(alpha: 0.25),
+        padding: const EdgeInsets.all(14),
         child: Row(
           children: [
             if (last != null) ...[
-              CommandIcon(
-                last.direction,
-                color: Colors.white,
-              ),
-              const SizedBox(width: 14),
+              CommandIcon(last.direction),
+              const SizedBox(width: 12),
             ],
-
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Dernière commande :',
+                  Text(
+                    'Dernière commande',
                     style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: scheme.onSurfaceVariant,
                     ),
                   ),
+                  const SizedBox(height: 2),
                   Text(
                     last == null
                         ? 'Aucune commande'
                         : last.isStop
                             ? 'STOP • ${last.time}'
-                            : '${last.direction} à '
-                                '${last.speed} % • ${last.time}',
+                            : '${last.direction} à ${last.speed} % • ${last.time}',
                     style: const TextStyle(
-                      color: Colors.white,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
@@ -448,66 +408,63 @@ class _RemoteScreenState extends State<RemoteScreen> {
           ],
         ),
       ),
-
-      const SizedBox(height: 10),
-
+      const SizedBox(height: 12),
       Panel(
-        color: cardColor,
+        padding: const EdgeInsets.all(14),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Row(
+            Row(
               children: [
-                Icon(Icons.schedule),
-                SizedBox(width: 8),
-                Text(
-                  '10 dernières commandes :',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                  ),
+                Icon(Icons.history, size: 18, color: scheme.onSurfaceVariant),
+                const SizedBox(width: 8),
+                const Text(
+                  '10 dernières commandes',
+                  style: TextStyle(fontWeight: FontWeight.w700),
                 ),
               ],
             ),
-
-            const SizedBox(height: 8),
-
+            const SizedBox(height: 10),
             if (commands.isEmpty)
-              const Text('Aucune commande'),
-
-            for (var i = 0; i < commands.length; i++)
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 2,
-                ),
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 30,
-                      child: Text('${i + 1}.'),
-                    ),
-                    Expanded(
-                      child: Text(commands[i].label),
-                    ),
-                    Text(commands[i].shortTime),
-                  ],
-                ),
+              Text(
+                'Aucune commande',
+                style: TextStyle(color: scheme.onSurfaceVariant),
               ),
+            for (var i = 0; i < commands.length; i++) ...[
+              if (i > 0) const Divider(height: 14),
+              Row(
+                children: [
+                  SizedBox(
+                    width: 26,
+                    child: Text(
+                      '${i + 1}.',
+                      style: TextStyle(color: scheme.onSurfaceVariant),
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      commands[i].label,
+                      style: const TextStyle(fontWeight: FontWeight.w500),
+                    ),
+                  ),
+                  Text(
+                    commands[i].shortTime,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
       ),
     ];
   }
 
-  // --------------------------------------------------
-  // ÉCRAN ROBOT DÉCONNECTÉ
-  // --------------------------------------------------
-
   List<Widget> _disconnected() {
-    final isDark =
-        Theme.of(context).brightness == Brightness.dark;
-
-    final cardColor =
-        isDark ? AppColors.card : AppColors.lightCard;
-
+    final scheme = Theme.of(context).colorScheme;
     final robot = c.selectedRobot;
     final empty = c.isBatteryEmpty;
 
@@ -515,22 +472,17 @@ class _RemoteScreenState extends State<RemoteScreen> {
       Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(
-            Icons.circle,
-            color: AppColors.red,
-            size: 14,
-          ),
+          const Icon(Icons.circle, color: AppColors.red, size: 10),
           const SizedBox(width: 8),
           Flexible(
             child: Text(
               '${robot.name} – Déconnecté',
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
           ),
         ],
       ),
-
-      const SizedBox(height: 14),
-
+      const SizedBox(height: 16),
       SizedBox(
         height: 120,
         child: Stack(
@@ -540,62 +492,47 @@ class _RemoteScreenState extends State<RemoteScreen> {
               robot.id == 'R02'
                   ? 'assets/images/rover_off.png'
                   : robotImage(robot.id),
-              height: 110,
+              height: 108,
             ),
             const Positioned(
-              right: 50,
+              right: 54,
               top: 0,
               child: CircleAvatar(
-                radius: 26,
+                radius: 22,
                 backgroundColor: AppColors.red,
-                child: Icon(
-                  Icons.wifi_off,
-                  color: Colors.white,
-                  size: 30,
-                ),
+                child: Icon(Icons.wifi_off, color: Colors.white, size: 22),
               ),
             ),
           ],
         ),
       ),
-
       const SizedBox(height: 14),
-
-      // Informations batterie
       Panel(
-        color: cardColor,
         child: Row(
           children: [
             Icon(
-              empty
-                  ? Icons.battery_0_bar
-                  : Icons.battery_5_bar,
-              color: empty
-                  ? AppColors.red
-                  : AppColors.green,
-              size: 38,
+              empty ? Icons.battery_0_bar : Icons.battery_5_bar,
+              color: empty ? AppColors.red : AppColors.green,
+              size: 32,
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
-                crossAxisAlignment:
-                    CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Niveau de batterie',
                     style: TextStyle(
-                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                      color: scheme.onSurfaceVariant,
                     ),
                   ),
-                  const SizedBox(height: 4),
                   Text(
                     '${robot.battery} %',
                     style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: empty
-                          ? AppColors.red
-                          : AppColors.green,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: empty ? AppColors.red : AppColors.green,
                     ),
                   ),
                 ],
@@ -604,102 +541,53 @@ class _RemoteScreenState extends State<RemoteScreen> {
           ],
         ),
       ),
-
-      const SizedBox(height: 14),
-
-      // Message adapté à la situation
-      if (empty)
-        const Panel(
-          color: AppColors.red,
-          borderColor: Colors.redAccent,
-          child: Column(
-            children: [
-              Icon(
-                Icons.battery_alert,
-                size: 45,
-                color: Colors.white,
-              ),
-              SizedBox(height: 8),
-              Text(
-                'Batterie épuisée !',
-                style: TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
-              ),
-              SizedBox(height: 6),
-              Text(
-                'Le robot a été automatiquement déconnecté '
-                'car sa batterie est arrivée à 0 %. '
-                'Appuyez sur Connecter pour simuler une '
-                'recharge à 100 %.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Colors.white,
-                ),
-              ),
-            ],
-          ),
-        )
-      else
-        const Panel(
-          color: AppColors.red,
-          borderColor: Colors.redAccent,
-          child: Row(
-            children: [
-              Icon(
-                Icons.warning_rounded,
-                size: 44,
-                color: Colors.white,
-              ),
-              SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  children: [
-                    Text(
-                      'Robot déconnecté !',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
-                    SizedBox(height: 4),
-                    Text(
-                      'Les commandes sont désactivées '
-                      'jusqu’à reconnexion. La batterie '
-                      'sera conservée.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-
       const SizedBox(height: 12),
-
+      Panel(
+        color: scheme.errorContainer,
+        borderColor: scheme.error.withValues(alpha: 0.35),
+        child: Column(
+          children: [
+            Icon(
+              empty ? Icons.battery_alert : Icons.warning_amber_rounded,
+              size: 36,
+              color: scheme.onErrorContainer,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              empty ? 'Batterie épuisée !' : 'Robot déconnecté !',
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                color: scheme.onErrorContainer,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              empty
+                  ? 'Le robot a été automatiquement déconnecté à 0 %. Appuyez sur Connecter pour simuler une recharge à 100 %.'
+                  : 'Les commandes sont désactivées jusqu’à reconnexion. Le niveau de batterie est conservé.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13,
+                color: scheme.onErrorContainer,
+              ),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 18),
       DirectionPad(
         enabled: false,
         onDirection: (_) {},
         onStop: null,
       ),
-
-      const SizedBox(height: 14),
-
-      Panel(
-        color: cardColor,
-        child: Text(
-          empty
-              ? 'Connectez le robot pour rétablir son fonctionnement.'
-              : 'Veuillez vérifier la connexion du robot.',
-          textAlign: TextAlign.center,
-        ),
+      const SizedBox(height: 16),
+      Text(
+        empty
+            ? 'Connectez le robot pour rétablir son fonctionnement.'
+            : 'Veuillez vérifier la connexion du robot.',
+        textAlign: TextAlign.center,
+        style: TextStyle(color: scheme.onSurfaceVariant),
       ),
     ];
   }

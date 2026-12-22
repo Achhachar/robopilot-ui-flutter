@@ -3,57 +3,64 @@ import 'package:flutter/material.dart';
 import '../models/robot_command.dart';
 import '../theme.dart';
 import 'command_icon.dart';
-import 'common.dart';
 
-/// Une ligne d'historique, partagée par les pages Historique et Paramètres.
 class HistoryTile extends StatelessWidget {
-  const HistoryTile({super.key, required this.command, required this.robotName});
+  const HistoryTile({
+    super.key,
+    required this.command,
+    required this.robotName,
+  });
 
   final RobotCommand command;
   final String robotName;
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final scheme = Theme.of(context).colorScheme;
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Panel(
-        color: isDark ? AppColors.card : AppColors.lightCard,
-        child: Row(
-          children: [
-            CommandIcon(command.direction),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    command.label,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Row(
+        children: [
+          CommandIcon(command.direction),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  command.label,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
                   ),
-                  Text(
-                    robotName,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: isDark ? AppColors.muted : AppColors.lightMuted,
-                    ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  robotName,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: scheme.onSurfaceVariant,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-            Text(command.time),
-          ],
-        ),
+          ),
+          Text(
+            command.time,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: scheme.onSurfaceVariant,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-/// Demande confirmation avant la suppression définitive de l'historique.
 Future<bool> confirmClearHistory(BuildContext context) async {
   final confirmed = await showDialog<bool>(
     context: context,
